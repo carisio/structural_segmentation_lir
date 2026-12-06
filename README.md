@@ -32,6 +32,28 @@ print(len(chunks))
 print(chunks[0])
 ```
 
+## Calcular métricas dos runs
+
+O script [`avaliar_runs_chunks.py`](avaliar_runs_chunks.py) percorre recursivamente os arquivos JSON em `normastcu/runs/` e `ulysses/runs/`. Para cada query, ordena os chunks pelo score, converte cada ID de chunk para a chave do documento (parte anterior a `::`), mantém a primeira ocorrência de cada documento e recalcula o ranking no nível do documento.
+
+O cálculo chama `metricas()` de [`metricas.py`](metricas.py), usando os julgamentos JSONL em `normastcu/normastcu_qrels_test.jsonl` e `ulysses/ulysses_qrels_test.jsonl`. Antes da importação, o script verifica se `metricas.py` existe; se estiver ausente, baixa uma cópia do repositório `ir-from-scratch`. Instale `pandas`, necessário para ler qrels e executar `metricas.py`:
+
+```bash
+python -m pip install pandas
+python avaliar_runs_chunks.py
+```
+
+O script salva as métricas por query e as médias por run em [`resultados_metricas_runs.json`](resultados_metricas_runs.json), além de gerar a [tabela Markdown consolidada](resultados_metricas_runs_consolidadas.md). O Markdown tem uma seção para cada base e uma tabela para cada estratégia, com os quatro modelos nas linhas. As colunas são `P@k`, `MAP@k`, `R@k`, `nDCG@k`, `MRR@k` e `MRR`; o padrão é `k=10` e três casas decimais.
+
+É possível calcular outros valores de `k` ou limitar a execução a uma base:
+
+```bash
+python avaliar_runs_chunks.py --k 5 10 20
+python avaliar_runs_chunks.py --dataset normastcu --k 10
+```
+
+Os caminhos dos arquivos JSON e Markdown podem ser alterados com `--saida` e `--saida-md`; a precisão do Markdown pode ser ajustada com `--decimais`.
+
 ## Geração dos chunks
 
 O método de representação em múltiplas camadas segue a proposta de [Unlocking Legal Knowledge with Multi-Layered Embedding-Based Retrieval](https://arxiv.org/abs/2411.07739). Os scripts [`normastcu/normastcu_tree.py`](normastcu/normastcu_tree.py) e [`ulysses/ulysses_tree.py`](ulysses/ulysses_tree.py) interpretam a estrutura jurídica e geram árvores e chunks hierárquicos. Eles precisam dos arquivos das bases originais, que devem ser obtidos separadamente nos links acima; os comandos não baixam as bases.
